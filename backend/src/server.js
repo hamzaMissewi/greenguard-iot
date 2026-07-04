@@ -4,6 +4,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import { Server } from 'socket.io';
 import http from 'http';
+import { MongoMemoryServer } from 'mongodb-memory-server';
 
 dotenv.config();
 
@@ -15,9 +16,18 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/iot')
-  .then(() => console.log('MongoDB connected'))
-  .catch(err => console.error('MongoDB error:', err));
+async function connectDB() {
+  const uri = process.env.MONGO_URI;
+  if (uri) {
+    await mongoose.connect(uri);
+    console.log('MongoDB connected:', uri);
+  } else {
+    const mongo = await MongoMemoryServer.create();
+    await mongoose.connect(mongo.getUri());
+    console.log('MongoDB Memory Server started');
+  }
+}
+connectDB().catch(err => console.error('MongoDB error:', err));
 
 io.on('connection', (socket) => {
   console.log('Device connected:', socket.id);
